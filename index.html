@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>أبو قصي كالو - متابع السعرات الذكي</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* إطار الجوال */
+        .mobile-shell {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: #f8fafc;
+            position: relative;
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        /* حلقة التقدم الدائرية */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInUp 0.28s ease-out forwards;
+        }
+        @keyframes pulseSoft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .animate-pulse-soft {
+            animation: pulseSoft 1.5s ease-in-out infinite;
+        }
+        /* إخفاء شريط التمرير الأفقي للروزنامة */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <div class="mobile-shell pb-24">
+        <!-- الهيدر العلوي: أبو قصي كالو -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="leaf" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold text-slate-900 leading-tight">أبو قصي <span class="text-brand-600">كالو</span></h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <p id="headerDate" class="text-[11px] font-medium text-slate-400">جاري الاتصال...</p>
+                    </div>
+                </div>
+            </div>
+            <button onclick="switchTab('profile')" class="flex items-center gap-1.5 bg-brand-50 text-brand-700 px-3 py-1.5 rounded-full text-xs font-bold hover:bg-brand-100 transition">
+                <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                <span id="headerGoalLabel">عجز معتدل</span>
+            </button>
+            <button onclick="manualSaveAll()" class="flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-full text-xs font-bold transition shrink-0" title="حفظ البيانات الآن">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                <span>حفظ</span>
+            </button>
+        </header>
+
+        <!-- رسالة تنبيه داخلية (Toast) -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90%] w-[360px] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 animate-fade-in">
+            <i id="toastIcon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toastMsg">تم الحفظ بنجاح</span>
+        </div>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="flex-1 px-4 pt-4 space-y-5">
+
+            <!-- ================= 1. تبويب: الرئيسية (اليوم + الروزنامة) ================= -->
+            <section id="tab-home" class="space-y-4 animate-fade-in">
+                <!-- الروزنامة التفاعلية للأيام والتواريخ -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="calendar-days" class="w-4 h-4 text-brand-600"></i>
+                            <span id="calendarMonthTitle" class="text-xs font-extrabold text-slate-800">ديسمبر 2026</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="stepSelectedDate(-1)" class="px-2 py-1 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-[10px] font-bold transition flex items-center gap-0.5" title="اليوم السابق">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                <span>السابق</span>
+                            </button>
+                            <button onclick="jumpToToday()" class="px-2.5 py-1 rounded-xl bg-brand-50 text-brand-700 text-[10px] font-bold hover:bg-brand-100 transition">
+                                اليوم
+                            </button>
+                            <button onclick="stepSelectedDate(1)" class="px-2 py-1 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-[10px] font-bold transition flex items-center gap-0.5" title="اليوم التالي">
+                                <span>التالي</span>
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- اختيار تاريخ مباشر من التقويم -->
+                    <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3 py-1.5 border border-slate-100">
+                        <label for="directDatePicker" class="text-[11px] font-bold text-slate-500">اختر أي تاريخ مباشرة:</label>
+                        <input type="date" id="directDatePicker" onchange="onDirectDatePick(event)" class="bg-transparent text-xs font-extrabold text-brand-700 focus:outline-none cursor-pointer">
+                    </div>
+
+                    <div id="calendarDaysStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                        <!-- يتم تعبئة الأيام ديناميكيًا -->
+                    </div>
+                </div>
+
+                <!-- بطاقة ملخص السعرات الرئيسية -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="selectedDateBadge" class="text-[11px] font-extrabold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">الجمعة، 18 ديسمبر 2026</span>
+                        <button onclick="copyMealsFromPreviousDay()" class="text-[11px] font-bold text-slate-500 hover:text-brand-600 flex items-center gap-1 transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            نسخ وجبات الأمس
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex-1 space-y-3">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 mb-0.5">المتبقي لك في هذا اليوم</p>
+                                <p id="remainingCalories" class="text-3xl font-extrabold tracking-tight text-slate-900">2,150</p>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-slate-50 rounded-2xl py-2 px-1">
+                                    <p class="text-[10px] font-semibold text-slate-400">الهدف</p>
+                                    <p id="statGoal" class="text-xs font-extrabold text-slate-800">2150</p>
+                                </div>
+                                <div class="bg-slate-50 rounded-2xl py-2 px-1">
+                                    <p class="text-[10px] font-semibold text-slate-400">المستهلك</p>
+                                    <p id="statConsumed" class="text-xs font-extrabold text-brand-600">0</p>
+                                </div>
+                                <div class="bg-slate-50 rounded-2xl py-2 px-1">
+                                    <p class="text-[10px] font-semibold text-slate-400">المحروق</p>
+                                    <p id="statBurned" class="text-xs font-extrabold text-orange-500">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+                            <svg class="w-28 h-28" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="10" />
+                                <circle id="calorieRing" class="progress-ring__circle" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.159" stroke-dashoffset="314.159" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="ringPercent" class="text-base font-extrabold text-slate-800">0%</span>
+                                <span class="text-[9px] font-semibold text-slate-400">من الهدف</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                            <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-500"></i>
+                            إضافة سعرات التمارين للهدف اليومي
+                        </span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="includeWorkoutToggle" class="sr-only peer" onchange="toggleIncludeWorkout()">
+                            <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-500"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- بطاقة الماكروز -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800">توزيع العناصر الغذائية</h2>
+                        <span class="text-[11px] font-medium text-slate-400">جرام / يوم</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-slate-50/80 rounded-2xl p-3 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-emerald-700">بروتين</span>
+                                <i data-lucide="beef" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            </div>
+                            <p class="text-xs font-extrabold text-slate-800"><span id="macroProtein">0</span><span class="text-[10px] font-medium text-slate-400"> / <span id="targetProtein">160</span> جم</span></p>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="barProtein" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50/80 rounded-2xl p-3 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-amber-700">كارب</span>
+                                <i data-lucide="wheat" class="w-3.5 h-3.5 text-amber-500"></i>
+                            </div>
+                            <p class="text-xs font-extrabold text-slate-800"><span id="macroCarbs">0</span><span class="text-[10px] font-medium text-slate-400"> / <span id="targetCarbs">160</span> جم</span></p>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="barCarbs" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50/80 rounded-2xl p-3 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-rose-700">دهون</span>
+                                <i data-lucide="droplet" class="w-3.5 h-3.5 text-rose-500"></i>
+                            </div>
+                            <p class="text-xs font-extrabold text-slate-800"><span id="macroFat">0</span><span class="text-[10px] font-medium text-slate-400"> / <span id="targetFat">95</span> جم</span></p>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="barFat" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة الإضافة السريعة بالذكاء الاصطناعي -->
+                <div class="bg-gradient-to-br from-brand-600 to-teal-700 rounded-3xl p-4 text-white shadow-md shadow-brand-600/20">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                            </div>
+                            <h2 class="text-sm font-bold">إضافة وجبة بالذكاء الاصطناعي</h2>
+                        </div>
+                        <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-semibold">حفظ دائم</span>
+                    </div>
+                    <p class="text-[11px] text-emerald-50 mb-3">اكتب الأكلة والكمية بالعربي وسيتم تحليلها وحفظها في حسابك مباشرة.</p>
+                    <button onclick="switchTab('meals')" class="w-full bg-white text-brand-700 font-bold text-xs py-2.5 rounded-2xl shadow-sm hover:bg-emerald-50 transition flex items-center justify-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        اكتب وجبتك الآن
+                    </button>
+                </div>
+
+                <!-- سجل وجبات اليوم المختصر -->
+                <div class="space-y-3 pb-4">
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="text-sm font-bold text-slate-800">وجبات اليوم المحفوظة</h2>
+                        <button onclick="switchTab('meals')" class="text-[11px] font-bold text-brand-600 hover:underline">عرض الكل / إضافة</button>
+                    </div>
+                    <div id="homeMealsContainer" class="space-y-3">
+                        <!-- يتم تعبئتها ديناميكيًا -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= 2. تبويب: الوجبات (AI + الإضافة السريعة + السجل) ================= -->
+            <section id="tab-meals" class="hidden space-y-4 animate-fade-in">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">احسب وجبتك بالذكاء الاصطناعي</h2>
+                            <p class="text-[11px] text-slate-400">مثال: شريحتان توست كيتو وبيضتين مقلي بملعقة صغيرة سمنة</p>
+                        </div>
+                    </div>
+
+                    <!-- اختيار نوع الوجبة -->
+                    <div class="grid grid-cols-4 gap-2" id="mealTypeSelector">
+                        <button type="button" data-type="فطور" onclick="selectMealType('فطور')" class="meal-type-btn py-2 rounded-xl text-xs font-bold border border-brand-500 bg-brand-50 text-brand-700 transition">فطور</button>
+                        <button type="button" data-type="غداء" onclick="selectMealType('غداء')" class="meal-type-btn py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-500 transition">غداء</button>
+                        <button type="button" data-type="عشاء" onclick="selectMealType('عشاء')" class="meal-type-btn py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-500 transition">عشاء</button>
+                        <button type="button" data-type="سناك" onclick="selectMealType('سناك')" class="meal-type-btn py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-500 transition">سناك</button>
+                    </div>
+
+                    <textarea id="aiMealInput" rows="3" placeholder="اكتب اسم الأكل والكمية هنا..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition resize-none"></textarea>
+
+                    <!-- خانة تصوير الأكل أو باركود المنتج -->
+                    <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-3.5 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                    <i data-lucide="camera" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-extrabold text-slate-800">تصوير الأكل أو باركود المنتج</p>
+                                    <p class="text-[10px] text-slate-400">صوّر الصحن، الملصق الغذائي، أو الباركود</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <label class="bg-white border border-slate-200 hover:border-brand-400 text-slate-700 text-[11px] font-bold px-3 py-2 rounded-xl cursor-pointer transition flex items-center gap-1">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5 text-brand-600"></i>
+                                    <span>تصوير</span>
+                                    <input type="file" id="mealCameraInput" accept="image/*" capture="environment" onchange="handleMealImageSelect(event)" class="hidden">
+                                </label>
+                                <label class="bg-white border border-slate-200 hover:border-brand-400 text-slate-700 text-[11px] font-bold px-2.5 py-2 rounded-xl cursor-pointer transition flex items-center gap-1" title="اختيار من الاستوديو">
+                                    <i data-lucide="image" class="w-3.5 h-3.5 text-slate-600"></i>
+                                    <input type="file" id="mealGalleryInput" accept="image/*" onchange="handleMealImageSelect(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="mealImagePreviewWrap" class="hidden relative rounded-2xl overflow-hidden border border-slate-200 bg-white">
+                            <img id="mealImagePreview" alt="معاينة الأكل أو الباركود" class="w-full max-h-48 object-cover">
+                            <button type="button" onclick="clearMealImage()" class="absolute top-2 left-2 bg-slate-900/75 hover:bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-xl flex items-center gap-1 transition">
+                                <i data-lucide="x" class="w-3 h-3"></i>
+                                إزالة الصورة
+                            </button>
+                        </div>
+                    </div>
+
+                    <button id="analyzeBtn" onclick="analyzeMealWithAI()" class="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-sm py-3.5 rounded-2xl shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        <span>احسب وأضف</span>
+                    </button>
+
+                    <div id="aiLoading" class="hidden py-3 flex items-center justify-center gap-2 text-brand-600 text-xs font-bold animate-pulse-soft">
+                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                        <span>جاري تحليل الأكل وحساب السعرات والماكروز...</span>
+                    </div>
+
+                    <!-- بطاقة مراجعة النتيجة -->
+                    <div id="aiResultCard" class="hidden bg-brand-50/70 border border-brand-200 rounded-2xl p-4 space-y-3 animate-fade-in">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-bold text-brand-700 bg-brand-100 px-2 py-0.5 rounded-full">نتيجة التحليل</span>
+                                <h3 id="resName" class="text-sm font-extrabold text-slate-900 mt-1">--</h3>
+                                <p id="resNotes" class="text-[11px] text-slate-500 mt-0.5">--</p>
+                            </div>
+                            <div class="text-left shrink-0 bg-white px-3 py-1.5 rounded-xl border border-brand-100">
+                                <p id="resCalories" class="text-lg font-extrabold text-brand-600 leading-none">0</p>
+                                <p class="text-[10px] font-semibold text-slate-400">سعرة</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100">
+                                <p class="text-[10px] text-slate-400 font-semibold">بروتين</p>
+                                <p class="text-xs font-extrabold text-emerald-600"><span id="resProtein">0</span> جم</p>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100">
+                                <p class="text-[10px] text-slate-400 font-semibold">كارب</p>
+                                <p class="text-xs font-extrabold text-amber-600"><span id="resCarbs">0</span> جم</p>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100">
+                                <p class="text-[10px] text-slate-400 font-semibold">دهون</p>
+                                <p class="text-xs font-extrabold text-rose-600"><span id="resFat">0</span> جم</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="confirmAddAIMeal()" class="flex-1 bg-brand-600 text-white font-bold text-xs py-2.5 rounded-xl hover:bg-brand-700 transition">تأكيد وحفظ دائم</button>
+                            <button onclick="cancelAIMeal()" class="px-4 bg-white border border-slate-200 text-slate-600 font-bold text-xs py-2.5 rounded-xl hover:bg-slate-50 transition">إلغاء</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- أزرار الإضافة السريعة لأكلات الكيتو واليومية -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800">إضافة سريعة (أكلات الكيتو واليومية)</h3>
+                        <span class="text-[10px] font-semibold text-slate-400">اضغط للإضافة الفورية</span>
+                    </div>
+                    <div id="quickAddContainer" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- سجل الوجبات الكامل -->
+                <div class="space-y-3 pb-4">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-sm font-bold text-slate-800">السجل الكامل لوجبات اليوم المحدد</h3>
+                        <button onclick="clearSelectedDayMeals()" class="text-[11px] font-semibold text-rose-500 hover:text-rose-600">مسح وجبات اليوم</button>
+                    </div>
+                    <div id="mealsTabList" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- ================= 3. تبويب: التمارين ================= -->
+            <section id="tab-workouts" class="hidden space-y-4 animate-fade-in">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center">
+                            <i data-lucide="activity" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">تسجيل التمارين اليومية</h2>
+                            <p class="text-[11px] text-slate-400">سجل الجري والمشي لتُحفظ تلقائيًا في حسابك</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="col-span-2">
+                            <label class="text-xs font-bold text-slate-600 block mb-1">نوع التمرين</label>
+                            <select id="workoutType" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400">
+                                <option value="مشي بالأماكن المفتوحة">مشي بالأماكن المفتوحة</option>
+                                <option value="جري">جري</option>
+                                <option value="مشي + جري (مختلط)">مشي + جري (مختلط)</option>
+                                <option value="تمارين مقاومة / حديد">تمارين مقاومة / حديد</option>
+                                <option value="دراجة / كارديو">دراجة / كارديو</option>
+                                <option value="سباحة">سباحة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 block mb-1">المدة (دقيقة)</label>
+                            <input type="number" id="workoutDuration" placeholder="60" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 block mb-1">السعرات المحروقة</label>
+                            <input type="number" id="workoutCalories" placeholder="500" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400">
+                        </div>
+                    </div>
+
+                    <button onclick="addWorkout()" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm py-3 rounded-2xl shadow-md shadow-orange-500/20 transition flex items-center justify-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        إضافة وحفظ التمرين
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800">تمارين اليوم</h3>
+                        <span class="text-xs font-extrabold text-orange-500">الإجمالي: <span id="workoutTotalBurned">0</span> سعرة</span>
+                    </div>
+                    <div id="workoutsList" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ================= 4. تبويب: الملف الشخصي ================= -->
+            <section id="tab-profile" class="hidden space-y-4 animate-fade-in">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                            <i data-lucide="user-circle-2" class="w-7 h-7"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">ملف أبو قصي</h2>
+                            <p id="profileSyncStatus" class="text-[11px] text-emerald-600 font-semibold">الحفظ السحابي الدائم مفعّل</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-500 block mb-1">الطول (سم)</label>
+                            <input type="number" id="profHeight" value="175" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-extrabold text-center text-slate-800">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-500 block mb-1">الوزن (كجم)</label>
+                            <input type="number" id="profWeight" value="98" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-extrabold text-center text-slate-800">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-500 block mb-1">العمر (سنة)</label>
+                            <input type="number" id="profAge" value="38" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-extrabold text-center text-slate-800">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-2">
+                        <label class="text-xs font-bold text-slate-700 block">اختر خطة السعرات اليومية</label>
+                        <div class="space-y-2">
+                            <button type="button" onclick="applyGoalPreset('moderate', 2150, 160, 160, 95)" id="preset-moderate" class="preset-btn w-full p-3.5 rounded-2xl border-2 border-brand-500 bg-brand-50 flex items-center justify-between transition text-right">
+                                <div>
+                                    <p class="text-xs font-extrabold text-brand-800">عجز معتدل (موصى به)</p>
+                                    <p class="text-[10px] text-brand-600 font-medium">نزول مستقر مع الحفاظ على العضل وطاقة الجري</p>
+                                </div>
+                                <span class="text-sm font-extrabold text-brand-700">2,150 سعرة</span>
+                            </button>
+                            <button type="button" onclick="applyGoalPreset('fast', 1850, 155, 115, 85)" id="preset-fast" class="preset-btn w-full p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50 flex items-center justify-between transition text-right">
+                                <div>
+                                    <p class="text-xs font-extrabold text-slate-800">عجز أسرع</p>
+                                    <p class="text-[10px] text-slate-500 font-medium">لفترات قصيرة ومراقبة طاقة التمرين</p>
+                                </div>
+                                <span class="text-sm font-extrabold text-slate-700">1,850 سعرة</span>
+                            </button>
+                            <button type="button" onclick="applyGoalPreset('maintain', 2625, 165, 240, 110)" id="preset-maintain" class="preset-btn w-full p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50 flex items-center justify-between transition text-right">
+                                <div>
+                                    <p class="text-xs font-extrabold text-slate-800">ثبات الوزن</p>
+                                    <p class="text-[10px] text-slate-500 font-medium">للحفاظ على الوزن الحالي</p>
+                                </div>
+                                <span class="text-sm font-extrabold text-slate-700">2,625 سعرة</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 space-y-3">
+                        <label class="text-xs font-bold text-slate-700 block">أو عدّل الأهداف يدويًا</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400">السعرات المستهدفة</label>
+                                <input type="number" id="profCalories" value="2150" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-emerald-600">البروتين (جم)</label>
+                                <input type="number" id="profProtein" value="160" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-amber-600">الكربوهيدرات (جم)</label>
+                                <input type="number" id="profCarbs" value="160" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-rose-600">الدهون (جم)</label>
+                                <input type="number" id="profFat" value="95" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="saveProfile()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm py-3 rounded-2xl shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        حفظ التعديلات (محلي + سحابي)
+                    </button>
+
+                    <!-- النسخ الاحتياطي والاستعادة (JSON) -->
+                    <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                        <label class="text-xs font-bold text-slate-700 block">النسخ الاحتياطي للبيانات (JSON)</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button onclick="exportBackupJSON()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                تصدير نسخة
+                            </button>
+                            <label class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                استيراد نسخة
+                                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- نافذة تعديل الوجبة (Modal) -->
+        <div id="editMealModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl w-full max-w-[420px] p-5 space-y-4 shadow-2xl animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-900">تعديل الوجبة</h3>
+                    <button onclick="closeEditMealModal()" class="text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <input type="hidden" id="editMealId">
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-500 block mb-1">اسم الوجبة</label>
+                        <input type="text" id="editMealName" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-500 block mb-1">السعرات</label>
+                            <input type="number" id="editMealCalories" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-emerald-600 block mb-1">البروتين (جم)</label>
+                            <input type="number" step="0.1" id="editMealProtein" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-amber-600 block mb-1">الكارب (جم)</label>
+                            <input type="number" step="0.1" id="editMealCarbs" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-rose-600 block mb-1">الدهون (جم)</label>
+                            <input type="number" step="0.1" id="editMealFat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button onclick="saveEditedMeal()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 rounded-xl transition">حفظ التعديل</button>
+                    <button onclick="closeEditMealModal()" class="px-4 bg-slate-100 text-slate-600 font-bold text-xs py-2.5 rounded-xl transition">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريط التنقل السفلي الثابت -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 z-40">
+            <div class="grid grid-cols-4 gap-1">
+                <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl text-brand-600 transition">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">الرئيسية</span>
+                </button>
+                <button onclick="switchTab('meals')" id="nav-meals" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl text-slate-400 transition">
+                    <i data-lucide="utensils" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">الوجبات</span>
+                </button>
+                <button onclick="switchTab('workouts')" id="nav-workouts" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl text-slate-400 transition">
+                    <i data-lucide="flame" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">التمارين</span>
+                </button>
+                <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl text-slate-400 transition">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">الملف الشخصي</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- كود Firebase و المنطق الكامل للتطبيق -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, deleteDoc, getDocs, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ========================= ثوابت ودوال التاريخ =========================
+        const LOCAL_STORAGE_KEY = 'abu_qusay_calo_data_v2';
+        const DEFAULT_PROFILE = {
+            height: 175,
+            weight: 98,
+            age: 38,
+            calories: 2150,
+            protein: 160,
+            carbs: 160,
+            fat: 95,
+            goalKey: 'moderate',
+            goalLabel: 'عجز معتدل',
+            includeWorkout: false
+        };
+
+        function toDateKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseDateKey(dateKey) {
+            const [y, m, d] = String(dateKey).split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1);
+        }
+
+        function shiftDateKey(dateKey, deltaDays) {
+            const dt = parseDateKey(dateKey);
+            dt.setDate(dt.getDate() + deltaDays);
+            return toDateKey(dt);
+        }
+
+        function formatArabicFullDate(dateKey) {
+            const dt = parseDateKey(dateKey);
+            return dt.toLocaleDateString('ar-SA', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        const TODAY_KEY = toDateKey(new Date());
+
+        // زر الحفظ اليدوي السريع من الهيدر (يحفظ الإعدادات + كل الوجبات + كل التمارين)
+        window.manualSaveAll = async function() {
+            saveLocalStore();
+            let syncedCloud = false;
+            if (db && userId) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', userId, 'settings', 'profile'), state.profile);
+                    // رفع أي وجبات أو تمارين محلية لم تُرفع بعد للسحابة
+                    for (const [dKey, meals] of Object.entries(state.mealsByDate)) {
+                        for (const m of meals) {
+                            if (String(m.id || '').startsWith('local-')) {
+                                const { id, ...payload } = m;
+                                const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', userId, 'meals'), { ...payload, dateKey: dKey });
+                                m.id = docRef.id;
+                            }
+                        }
+                    }
+                    for (const [dKey, workouts] of Object.entries(state.workoutsByDate)) {
+                        for (const w of workouts) {
+                            if (String(w.id || '').startsWith('local-')) {
+                                const { id, ...payload } = w;
+                                const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', userId, 'workouts'), { ...payload, dateKey: dKey });
+                                w.id = docRef.id;
+                            }
+                        }
+                    }
+                    saveLocalStore();
+                    syncedCloud = true;
+                } catch (e) {
+                    console.warn('Cloud sync warning:', e);
+                }
+            }
+            const nowTime = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+            const statusEl = document.getElementById('profileSyncStatus');
+            if (statusEl) {
+                statusEl.textContent = syncedCloud
+                    ? `تم الحفظ سحابيًا ومحليًا (آخر حفظ: ${nowTime})`
+                    : `تم الحفظ محليًا على الجهاز (آخر حفظ: ${nowTime})`;
+            }
+            showToast(syncedCloud ? `تم حفظ كل بياناتك سحابيًا ومحليًا (${nowTime})` : `تم الحفظ محليًا (${nowTime})`);
+        };
+
+        const QUICK_ADD_ITEMS = [
+            { name: 'شريحتان توست كيتو', calories: 140, protein: 12, carbs: 4, fat: 8, type: 'فطور' },
+            { name: 'حبتين بيض مقلي بملعقة صغيرة سمنة غنم', calories: 190, protein: 12, carbs: 1, fat: 15, type: 'فطور' },
+            { name: '4 شرائح أفوكادو صغيرة', calories: 80, protein: 1, carbs: 4, fat: 7, type: 'فطور' },
+            { name: 'ملعقة لبنة كبيرة', calories: 65, protein: 3, carbs: 2, fat: 5, type: 'فطور' },
+            { name: '20 حبة لوز محمص بالليمون', calories: 150, protein: 5, carbs: 5, fat: 13, type: 'سناك' },
+            { name: 'حبتين بسكوت كيتو/مالتيتول', calories: 83, protein: 1, carbs: 10, fat: 3.6, type: 'سناك' },
+            { name: '7 ملاعق مبكبكة باللحمة المفرومة', calories: 420, protein: 22, carbs: 38, fat: 20, type: 'غداء' },
+            { name: '150 جم صدر دجاج مشوي', calories: 245, protein: 46, carbs: 0, fat: 5, type: 'عشاء' }
+        ];
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'abu-qusay-calo';
+        let db = null;
+        let auth = null;
+        let userId = null;
+
+        let state = {
+            selectedDate: TODAY_KEY,
+            anchorDate: TODAY_KEY,
+            profile: { ...DEFAULT_PROFILE },
+            mealsByDate: {},    // { '2026-12-18': [ { id, type, name, calories, protein, carbs, fat, createdAt } ] }
+            workoutsByDate: {}  // { '2026-12-18': [ { id, type, duration, calories, createdAt } ] }
+        };
+        let selectedMealType = 'فطور';
+        let pendingAIMeal = null;
+        let pendingMealImage = null; // { base64, mimeType }
+
+        // ========================= معالجة صورة الأكل أو الباركود =========================
+        window.handleMealImageSelect = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('اختر ملف صورة صالح', true);
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    // ضغط الصورة لتسريع التحليل وضمان توافق حجم الطلب
+                    const maxDim = 1024;
+                    let { width, height } = img;
+                    if (width > maxDim || height > maxDim) {
+                        if (width > height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    const base64 = dataUrl.split(',')[1] || '';
+                    pendingMealImage = { base64, mimeType: 'image/jpeg' };
+
+                    const previewWrap = document.getElementById('mealImagePreviewWrap');
+                    const previewImg = document.getElementById('mealImagePreview');
+                    previewImg.src = dataUrl;
+                    previewWrap.classList.remove('hidden');
+                    lucide.createIcons();
+                    showToast('تم إرفاق الصورة، اضغط "احسب وأضف"');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        };
+
+        window.clearMealImage = function() {
+            pendingMealImage = null;
+            const previewWrap = document.getElementById('mealImagePreviewWrap');
+            const previewImg = document.getElementById('mealImagePreview');
+            if (previewImg) previewImg.removeAttribute('src');
+            if (previewWrap) previewWrap.classList.add('hidden');
+        };
+
+        // ========================= الحفظ المحلي المزدوج (localStorage) =========================
+        function loadLocalStore() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.profile) state.profile = { ...DEFAULT_PROFILE, ...parsed.profile };
+                if (parsed.mealsByDate && typeof parsed.mealsByDate === 'object') state.mealsByDate = parsed.mealsByDate;
+                if (parsed.workoutsByDate && typeof parsed.workoutsByDate === 'object') state.workoutsByDate = parsed.workoutsByDate;
+            } catch (e) {
+                console.warn('Local storage load warning:', e);
+            }
+        }
+
+        function saveLocalStore() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                    profile: state.profile,
+                    mealsByDate: state.mealsByDate,
+                    workoutsByDate: state.workoutsByDate
+                }));
+            } catch (e) {
+                console.warn('Local storage save warning:', e);
+            }
+        }
+
+        // زر الحفظ اليدوي السريع من الهيدر
+        window.manualSaveAll = async function() {
+            saveLocalStore();
+            if (db && userId) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', userId, 'settings', 'profile'), state.profile);
+                } catch (e) {
+                    console.warn('Cloud sync warning:', e);
+                }
+            }
+            const nowTime = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+            const statusEl = document.getElementById('profileSyncStatus');
+            if (statusEl) {
+                statusEl.textContent = `تم الحفظ بنجاح (آخر حفظ: ${nowTime})`;
+            }
+            showToast(`تم حفظ جميع بياناتك بنجاح (${nowTime})`);
+        };
+
+        function getDayMeals(dateKey = state.selectedDate) {
+            return state.mealsByDate[dateKey] || [];
+        }
+
+        function getDayWorkouts(dateKey = state.selectedDate) {
+            return state.workoutsByDate[dateKey] || [];
+        }
+
+        // ========================= الاتصال بـ Firebase (مزامنة سحابية اختيارية) =========================
+        async function initFirebase() {
+            const syncDot = document.getElementById('syncDot');
+            const headerDate = document.getElementById('headerDate');
+            const dateStr = formatArabicFullDate(state.selectedDate);
+
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    throw new Error('Firebase config missing');
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                userId = auth.currentUser?.uid;
+                if (!userId) throw new Error('Authentication failed');
+
+                syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                headerDate.textContent = `${dateStr} • سحابي + محلي`;
+
+                const profileRef = doc(db, 'artifacts', appId, 'users', userId, 'settings', 'profile');
+                onSnapshot(profileRef, (snap) => {
+                    if (snap.exists()) {
+                        state.profile = { ...DEFAULT_PROFILE, ...snap.data() };
+                        saveLocalStore();
+                        renderAll();
+                        syncProfileInputs();
+                    } else {
+                        setDoc(profileRef, state.profile).catch(console.error);
+                    }
+                }, (err) => console.error('Profile snapshot error:', err));
+
+                const mealsCol = collection(db, 'artifacts', appId, 'users', userId, 'meals');
+                onSnapshot(mealsCol, (snap) => {
+                    const grouped = {};
+                    snap.forEach(d => {
+                        const data = d.data();
+                        const dKey = data.dateKey || TODAY_KEY;
+                        if (!grouped[dKey]) grouped[dKey] = [];
+                        grouped[dKey].push({ id: d.id, ...data });
+                    });
+                    Object.keys(grouped).forEach(k => grouped[k].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+                    state.mealsByDate = grouped;
+                    saveLocalStore();
+                    renderAll();
+                }, (err) => console.error('Meals snapshot error:', err));
+
+                const workoutsCol = collection(db, 'artifacts', appId, 'users', userId, 'workouts');
+                onSnapshot(workoutsCol, (snap) => {
+                    const grouped = {};
+                    snap.forEach(d => {
+                        const data = d.data();
+                        const dKey = data.dateKey || TODAY_KEY;
+                        if (!grouped[dKey]) grouped[dKey] = [];
+                        grouped[dKey].push({ id: d.id, ...data });
+                    });
+                    Object.keys(grouped).forEach(k => grouped[k].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+                    state.workoutsByDate = grouped;
+                    saveLocalStore();
+                    renderAll();
+                }, (err) => console.error('Workouts snapshot error:', err));
+
+            } catch (error) {
+                syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                headerDate.textContent = `${dateStr} • محفوظ محليًا`;
+            }
+        }
+
+        // ========================= التحكم بالروزنامة =========================
+        window.selectCalendarDate = function(dateKey) {
+            state.selectedDate = dateKey;
+            state.anchorDate = dateKey;
+            document.getElementById('headerDate').textContent = formatArabicFullDate(dateKey);
+            renderAll();
+        };
+
+        window.stepSelectedDate = function(deltaDays) {
+            const newKey = shiftDateKey(state.selectedDate, deltaDays);
+            state.selectedDate = newKey;
+            state.anchorDate = newKey;
+            document.getElementById('headerDate').textContent = formatArabicFullDate(newKey);
+            renderAll();
+        };
+
+        window.onDirectDatePick = function(event) {
+            const val = event.target.value;
+            if (!val) return;
+            state.selectedDate = val;
+            state.anchorDate = val;
+            document.getElementById('headerDate').textContent = formatArabicFullDate(val);
+            renderAll();
+        };
+
+        window.shiftCalendarWeek = function(deltaDays) {
+            state.anchorDate = shiftDateKey(state.anchorDate, deltaDays);
+            renderCalendar();
+        };
+
+        window.jumpToToday = function() {
+            const freshToday = toDateKey(new Date());
+            state.selectedDate = freshToday;
+            state.anchorDate = freshToday;
+            document.getElementById('headerDate').textContent = formatArabicFullDate(freshToday);
+            renderAll();
+        };
+
+        function renderCalendar() {
+            const strip = document.getElementById('calendarDaysStrip');
+            const titleEl = document.getElementById('calendarMonthTitle');
+            const picker = document.getElementById('directDatePicker');
+            if (picker) picker.value = state.selectedDate;
+
+            const anchorDt = parseDateKey(state.anchorDate);
+            titleEl.textContent = anchorDt.toLocaleDateString('ar-SA', { month: 'long', year: 'numeric' });
+
+            const freshToday = toDateKey(new Date());
+
+            // عرض 14 يومًا متتالية (7 أيام قبل المرساة و6 أيام بعدها)
+            const days = [];
+            for (let offset = -7; offset <= 6; offset++) {
+                const key = shiftDateKey(state.anchorDate, offset);
+                const dt = parseDateKey(key);
+                const weekdayShort = dt.toLocaleDateString('ar-SA', { weekday: 'short' });
+                const dayNum = dt.getDate();
+                const hasMeals = (state.mealsByDate[key] || []).length > 0;
+                const hasWorkouts = (state.workoutsByDate[key] || []).length > 0;
+                const hasData = hasMeals || hasWorkouts;
+                const isSelected = key === state.selectedDate;
+                const isToday = key === freshToday;
+
+                days.push(`
+                    <button data-date="${key}" onclick="selectCalendarDate('${key}')" class="shrink-0 w-14 py-2.5 rounded-2xl flex flex-col items-center gap-1 transition border ${
+                        isSelected
+                            ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                            : isToday
+                                ? 'bg-brand-50 text-brand-800 border-brand-300'
+                                : 'bg-slate-50 text-slate-700 border-slate-100 hover:bg-slate-100'
+                    }">
+                        <span class="text-[10px] font-bold opacity-80">${weekdayShort}</span>
+                        <span class="text-sm font-extrabold leading-none">${dayNum}</span>
+                        <div class="flex items-center gap-0.5 h-1.5">
+                            ${hasMeals ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-brand-500'}"></span>` : ''}
+                            ${hasWorkouts ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-200' : 'bg-orange-400'}"></span>` : ''}
+                            ${!hasData ? `<span class="w-1.5 h-1.5 rounded-full opacity-0"></span>` : ''}
+                        </div>
+                    </button>
+                `);
+            }
+            strip.innerHTML = days.join('');
+            document.getElementById('selectedDateBadge').textContent = formatArabicFullDate(state.selectedDate);
+
+            // تمرير تلقائي لإظهار اليوم المحدد في منتصف الشريط
+            const selectedBtn = strip.querySelector(`button[data-date="${state.selectedDate}"]`);
+            if (selectedBtn && typeof selectedBtn.scrollIntoView === 'function') {
+                selectedBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+        }
+
+        // ========================= نسخ وجبات اليوم السابق =========================
+        window.copyMealsFromPreviousDay = async function() {
+            const prevKey = shiftDateKey(state.selectedDate, -1);
+            const prevMeals = getDayMeals(prevKey);
+            if (prevMeals.length === 0) {
+                showToast('لا توجد وجبات محفوظة في اليوم السابق للنسخ', true);
+                return;
+            }
+
+            const targetKey = state.selectedDate;
+            const copies = prevMeals.map((m, idx) => ({
+                id: `local-${Date.now()}-${idx}`,
+                dateKey: targetKey,
+                type: m.type,
+                name: m.name,
+                calories: m.calories,
+                protein: m.protein,
+                carbs: m.carbs,
+                fat: m.fat,
+                createdAt: Date.now() + idx
+            }));
+
+            state.mealsByDate[targetKey] = [...copies, ...getDayMeals(targetKey)];
+            saveLocalStore();
+            renderAll();
+
+            if (db && userId) {
+                try {
+                    for (const c of copies) {
+                        const { id, ...payload } = c;
+                        const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', userId, 'meals'), payload);
+                        c.id = docRef.id;
+                    }
+                    saveLocalStore();
+                } catch (e) { console.error(e); }
+            }
+            showToast(`تم نسخ ${copies.length} وجبات من اليوم السابق`);
+        };
+
+        // ========================= التنقل والتنبيهات =========================
+        window.switchTab = function(tab) {
+            ['home', 'meals', 'workouts', 'profile'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                navBtn.classList.remove('text-brand-600');
+                navBtn.classList.add('text-slate-400');
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tab}`);
+            activeNav.classList.remove('text-slate-400');
+            activeNav.classList.add('text-brand-600');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tab === 'profile') syncProfileInputs();
+            lucide.createIcons();
+        };
+
+        let toastTimer = null;
+        window.showToast = function(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+            toastMsg.textContent = msg;
+            if (toastIcon) {
+                const iconName = isError ? 'alert-circle' : 'check-circle-2';
+                const iconClass = `w-4 h-4 shrink-0 ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+                toastIcon.setAttribute('data-lucide', iconName);
+                toastIcon.setAttribute('class', iconClass);
+            }
+            toast.classList.remove('hidden');
+            lucide.createIcons();
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        };
+
+        window.selectMealType = function(type) {
+            selectedMealType = type;
+            document.querySelectorAll('.meal-type-btn').forEach(btn => {
+                btn.className = btn.dataset.type === type
+                    ? 'meal-type-btn py-2 rounded-xl text-xs font-bold border border-brand-500 bg-brand-50 text-brand-700 transition'
+                    : 'meal-type-btn py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-500 transition';
+            });
+        };
+
+        // ========================= تحليل الوجبات بـ Gemini API =========================
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (i === retries - 1) throw new Error(`HTTP error: ${response.status}`);
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                }
+                await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+            }
+        }
+
+        window.analyzeMealWithAI = async function() {
+            const inputEl = document.getElementById('aiMealInput');
+            const text = inputEl.value.trim();
+            if (!text && !pendingMealImage) {
+                showToast('اكتب اسم الأكل أو صوّر الأكل / الباركود أولاً', true);
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            const loading = document.getElementById('aiLoading');
+            const resultCard = document.getElementById('aiResultCard');
+
+            btn.disabled = true;
+            btn.classList.add('opacity-60');
+            loading.classList.remove('hidden');
+            resultCard.classList.add('hidden');
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemInstruction = `أنت خبير تغذية عربي دقيق. إذا أُرفقت صورة لوجبة أو ملصق غذائي أو باركود منتج، تعرّف على المنتج أو الوجبة وقدّر السعرات والبروتين والكربوهيدرات والدهون بدقة (واذكر في notes إذا كانت القراءة تقديرية من الباركود/الصورة). أجب بصيغة JSON فقط حسب المخطط المحدد.`;
+
+            const parts = [];
+            const promptText = text
+                ? `حلل هذه الوجبة مع الصورة المرفقة (إن وجدت) وقدر السعرات والماكروز الإجمالية لها: ${text}`
+                : 'حلل صورة الطعام أو الملصق الغذائي أو باركود المنتج المرفق وقدّر السعرات والبروتين والكربوهيدرات والدهون بدقة.';
+            parts.push({ text: promptText });
+
+            if (pendingMealImage?.base64) {
+                parts.push({
+                    inlineData: {
+                        mimeType: pendingMealImage.mimeType,
+                        data: pendingMealImage.base64
+                    }
+                });
+            }
+
+            const payload = {
+                contents: [{ parts }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            name: { type: "STRING" },
+                            calories: { type: "NUMBER" },
+                            protein: { type: "NUMBER" },
+                            carbs: { type: "NUMBER" },
+                            fat: { type: "NUMBER" },
+                            notes: { type: "STRING" }
+                        },
+                        required: ["name", "calories", "protein", "carbs", "fat", "notes"]
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJson) throw new Error('No data returned');
+
+                const parsed = JSON.parse(rawJson);
+                pendingAIMeal = {
+                    type: selectedMealType,
+                    name: parsed.name || text || 'منتج مصوّر',
+                    calories: Math.round(parsed.calories || 0),
+                    protein: Math.round((parsed.protein || 0) * 10) / 10,
+                    carbs: Math.round((parsed.carbs || 0) * 10) / 10,
+                    fat: Math.round((parsed.fat || 0) * 10) / 10,
+                    notes: parsed.notes || '',
+                    createdAt: Date.now()
+                };
+
+                document.getElementById('resName').textContent = pendingAIMeal.name;
+                document.getElementById('resNotes').textContent = pendingAIMeal.notes;
+                document.getElementById('resCalories').textContent = pendingAIMeal.calories;
+                document.getElementById('resProtein').textContent = pendingAIMeal.protein;
+                document.getElementById('resCarbs').textContent = pendingAIMeal.carbs;
+                document.getElementById('resFat').textContent = pendingAIMeal.fat;
+
+                resultCard.classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                showToast('تعذر تحليل الوجبة حاليًا، جرب الإضافة السريعة بالأسفل', true);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-60');
+                loading.classList.add('hidden');
+            }
+        };
+
+        window.confirmAddAIMeal = async function() {
+            if (!pendingAIMeal) return;
+            const targetKey = state.selectedDate;
+            const mealToSave = { ...pendingAIMeal, dateKey: targetKey, id: `local-${Date.now()}` };
+            pendingAIMeal = null;
+            document.getElementById('aiMealInput').value = '';
+            clearMealImage();
+            document.getElementById('aiResultCard').classList.add('hidden');
+
+            state.mealsByDate[targetKey] = [mealToSave, ...getDayMeals(targetKey)];
+            saveLocalStore();
+            renderAll();
+
+            if (db && userId) {
+                try {
+                    const { id, ...payload } = mealToSave;
+                    const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', userId, 'meals'), payload);
+                    mealToSave.id = docRef.id;
+                    saveLocalStore();
+                } catch (e) { console.error(e); }
+            }
+            showToast('تم حفظ الوجبة في اليوم المحدد');
+            switchTab('home');
+        };
+
+        window.cancelAIMeal = function() {
+            pendingAIMeal = null;
+            document.getElementById('aiResultCard').classList.add('hidden');
+        };
+
+        // ========================= الإضافة السريعة وإدارة البيانات =========================
+        function renderQuickAdd() {
+            const container = document.getElementById('quickAddContainer');
+            container.innerHTML = QUICK_ADD_ITEMS.map((item, idx) => `
+                <button onclick="quickAddMeal(${idx})" class="bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-2xl px-3 py-2 text-right transition flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-brand-500 shrink-0"></i>
+                    <div>
+                        <p class="text-[11px] font-bold text-slate-800 leading-tight">${item.name}</p>
+                        <p class="text-[10px] text-slate-400 font-semibold">${item.calories} سعرة • ${item.protein}ب</p>
+                    </div>
+                </button>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        window.quickAddMeal = async function(idx) {
+            const item = QUICK_ADD_ITEMS[idx];
+            const targetKey = state.selectedDate;
+            const newMeal = {
+                id: `local-${Date.now()}`,
+                dateKey: targetKey,
+                type: selectedMealType || item.type,
+                name: item.name,
+                calories: item.calories,
+                protein: item.protein,
+                carbs: item.carbs,
+                fat: item.fat,
+                createdAt: Date.now()
+            };
+
+            state.mealsByDate[targetKey] = [newMeal, ...getDayMeals(targetKey)];
+            saveLocalStore();
+            renderAll();
+            showToast(`تمت إضافة "${item.name}"`);
+
+            if (db && userId) {
+                try {
+                    const { id, ...payload } = newMeal;
+                    const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', userId, 'meals'), payload);
+                    newMeal.id = docRef.id;
+                    saveLocalStore();
+                } catch (e) { console.error(e); }
+            }
+        };
+
+        window.openEditMealModal = function(id) {
+            const meal = getDayMeals().find(m => m.id === id);
+            if (!meal) return;
+            document.getElementById('editMealId').value = meal.id;
+            document.getElementById('editMealName').value = meal.name;
+            document.getElementById('editMealCalories').value = meal.calories;
+            document.getElementById('editMealProtein').value = meal.protein;
+            document.getElementById('editMealCarbs').value = meal.carbs;
+            document.getElementById('editMealFat').value = meal.fat;
+            document.getElementById('editMealModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeEditMealModal = function() {
+            document.getElementById('editMealModal').classList.add('hidden');
+        };
+
+        window.saveEditedMeal = async function() {
+            const id = document.getElementById('editMealId').value;
+            const targetKey = state.selectedDate;
+            const updatedFields = {
+                name: document.getElementById('editMealName').value.trim() || 'وجبة',
+                calories: Number(document.getElementById('editMealCalories').value) || 0,
+                protein: Number(document.getElementById('editMealProtein').value) || 0,
+                carbs: Number(document.getElementById('editMealCarbs').value) || 0,
+                fat: Number(document.getElementById('editMealFat').value) || 0
+            };
+
+            state.mealsByDate[targetKey] = getDayMeals(targetKey).map(m => m.id === id ? { ...m, ...updatedFields } : m);
+            saveLocalStore();
+            renderAll();
+            closeEditMealModal();
+            showToast('تم تحديث الوجبة');
+
+            if (db && userId && !id.startsWith('local-')) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'users', userId, 'meals', id), updatedFields);
+                } catch (e) { console.error(e); }
+            }
+        };
+
+        window.deleteMeal = async function(id) {
+            const targetKey = state.selectedDate;
+            state.mealsByDate[targetKey] = getDayMeals(targetKey).filter(m => m.id !== id);
+            saveLocalStore();
+            renderAll();
+            showToast('تم حذف الوجبة');
+
+            if (db && userId && !id.startsWith('local-')) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', userId, 'meals', id));
+                } catch (e) { console.error(e); }
+            }
+        };
+
+        window.clearSelectedDayMeals = async function() {
+            const targetKey = state.selectedDate;
+            const current = getDayMeals(targetKey);
+            if (current.length === 0) return;
+
+            state.mealsByDate[targetKey] = [];
+            saveLocalStore();
+            renderAll();
+            showToast('تم مسح وجبات اليوم المحدد');
+
+            if (db && userId) {
+                try {
+                    const deletions = current.filter(m => !m.id.startsWith('local-')).map(m => deleteDoc(doc(db, 'artifacts', appId, 'users', userId, 'meals', m.id)));
+                    await Promise.all(deletions);
+                } catch (e) { console.error(e); }
+            }
+        };
+
+        window.addWorkout = async function() {
+            const type = document.getElementById('workoutType').value;
+            const duration = parseInt(document.getElementById('workoutDuration').value) || 0;
+            const calories = parseInt(document.getElementById('workoutCalories').value) || 0;
+
+            if (duration <= 0 || calories <= 0) {
+                showToast('أدخل المدة والسعرات المحروقة بشكل صحيح', true);
+                return;
+            }
+
+            const targetKey = state.selectedDate;
+            const newWorkout = {
+                id: `local-${Date.now()}`,
+                dateKey: targetKey,
+                type,
+                duration,
+                calories,
+                createdAt: Date.now()
+            };
+
+            state.workoutsByDate[targetKey] = [newWorkout, ...getDayWorkouts(targetKey)];
+            saveLocalStore();
+            renderAll();
+            document.getElementById('workoutDuration').value = '';
+            document.getElementById('workoutCalories').value = '';
+            showToast('تم تسجيل وحفظ التمرين');
+
+            if (db && userId) {
+                try {
+                    const { id, ...payload } = newWorkout;
+                    const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', userId, 'workouts'), payload);
+                    newWorkout.id = docRef.id;
+                    saveLocalStore();
+                } catch (e) { console.error(e); }
+            }
+        };
+
+        window.deleteWorkout = async function(id) {
+            const targetKey = state.selectedDate;
+            state.workoutsByDate[targetKey] = getDayWorkouts(targetKey).filter(w => w.id !== id);
+            saveLocalStore();
+            renderAll();
+            showToast('تم حذف التمرين');
+
+            if (db && userId && !id.startsWith('local-')) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', userId, 'workouts', id));
+                } catch (e) { console.error(e); }
+            }
+        };
+
+        window.toggleIncludeWorkout = async function() {
+            const checked = document.getElementById('includeWorkoutToggle').checked;
+            state.profile.includeWorkout = checked;
+            saveLocalStore();
+            renderDashboard();
+            if (db && userId) {
+                await setDoc(doc(db, 'artifacts', appId, 'users', userId, 'settings', 'profile'), state.profile).catch(console.error);
+            }
+        };
+
+        // ========================= تصدير واستيراد نسخة احتياطية JSON =========================
+        window.exportBackupJSON = function() {
+            const payload = {
+                app: 'AbuQusaiCalo',
+                exportedAt: new Date().toISOString(),
+                profile: state.profile,
+                mealsByDate: state.mealsByDate,
+                workoutsByDate: state.workoutsByDate
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `abu-qusay-calo-backup-${TODAY_KEY}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير النسخة الاحتياطية');
+        };
+
+        window.importBackupJSON = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.profile) state.profile = { ...DEFAULT_PROFILE, ...parsed.profile };
+                    if (parsed.mealsByDate) state.mealsByDate = parsed.mealsByDate;
+                    if (parsed.workoutsByDate) state.workoutsByDate = parsed.workoutsByDate;
+                    saveLocalStore();
+                    syncProfileInputs();
+                    renderAll();
+                    showToast('تم استيراد النسخة الاحتياطية بنجاح');
+                } catch (err) {
+                    showToast('ملف النسخة الاحتياطية غير صالح', true);
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        // ========================= إعدادات الملف الشخصي =========================
+        function syncProfileInputs() {
+            document.getElementById('profHeight').value = state.profile.height;
+            document.getElementById('profWeight').value = state.profile.weight;
+            document.getElementById('profAge').value = state.profile.age;
+            document.getElementById('profCalories').value = state.profile.calories;
+            document.getElementById('profProtein').value = state.profile.protein;
+            document.getElementById('profCarbs').value = state.profile.carbs;
+            document.getElementById('profFat').value = state.profile.fat;
+            highlightPreset(state.profile.goalKey);
+        }
+
+        function highlightPreset(key) {
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = 'preset-btn w-full p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50 flex items-center justify-between transition text-right';
+            });
+            const active = document.getElementById(`preset-${key}`);
+            if (active) {
+                active.className = 'preset-btn w-full p-3.5 rounded-2xl border-2 border-brand-500 bg-brand-50 flex items-center justify-between transition text-right';
+            }
+        }
+
+        window.applyGoalPreset = function(key, calories, protein, carbs, fat) {
+            state.profile.goalKey = key;
+            const labels = { moderate: 'عجز معتدل', fast: 'عجز أسرع', maintain: 'ثبات الوزن' };
+            state.profile.goalLabel = labels[key] || 'مخصص';
+            document.getElementById('profCalories').value = calories;
+            document.getElementById('profProtein').value = protein;
+            document.getElementById('profCarbs').value = carbs;
+            document.getElementById('profFat').value = fat;
+            highlightPreset(key);
+        };
+
+        window.saveProfile = async function() {
+            state.profile.height = parseInt(document.getElementById('profHeight').value) || 175;
+            state.profile.weight = parseInt(document.getElementById('profWeight').value) || 98;
+            state.profile.age = parseInt(document.getElementById('profAge').value) || 38;
+            state.profile.calories = parseInt(document.getElementById('profCalories').value) || 2150;
+            state.profile.protein = parseInt(document.getElementById('profProtein').value) || 160;
+            state.profile.carbs = parseInt(document.getElementById('profCarbs').value) || 160;
+            state.profile.fat = parseInt(document.getElementById('profFat').value) || 95;
+
+            saveLocalStore();
+            if (db && userId) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', userId, 'settings', 'profile'), state.profile);
+                } catch (e) { console.error(e); }
+            }
+            showToast('تم حفظ بياناتك وأهدافك محليًا وسحابيًا');
+            renderAll();
+            switchTab('home');
+        };
+
+        // ========================= تحديث الواجهة (Render) =========================
+        function renderAll() {
+            renderCalendar();
+            renderDashboard();
+            renderMealsContainers();
+            renderWorkouts();
+            lucide.createIcons();
+        }
+
+        function renderDashboard() {
+            const dayMeals = getDayMeals();
+            const dayWorkouts = getDayWorkouts();
+
+            const consumed = dayMeals.reduce((s, m) => s + (Number(m.calories) || 0), 0);
+            const protein = dayMeals.reduce((s, m) => s + (Number(m.protein) || 0), 0);
+            const carbs = dayMeals.reduce((s, m) => s + (Number(m.carbs) || 0), 0);
+            const fat = dayMeals.reduce((s, m) => s + (Number(m.fat) || 0), 0);
+            const burned = dayWorkouts.reduce((s, w) => s + (Number(w.calories) || 0), 0);
+
+            const effectiveGoal = state.profile.calories + (state.profile.includeWorkout ? burned : 0);
+            const remaining = effectiveGoal - consumed;
+            const percent = effectiveGoal > 0 ? Math.min(100, Math.round((consumed / effectiveGoal) * 100)) : 0;
+
+            document.getElementById('headerGoalLabel').textContent = state.profile.goalLabel;
+            document.getElementById('includeWorkoutToggle').checked = !!state.profile.includeWorkout;
+
+            const remEl = document.getElementById('remainingCalories');
+            remEl.textContent = remaining.toLocaleString('en-US');
+            remEl.className = `text-3xl font-extrabold tracking-tight ${remaining < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+
+            document.getElementById('statGoal').textContent = effectiveGoal;
+            document.getElementById('statConsumed').textContent = Math.round(consumed);
+            document.getElementById('statBurned').textContent = Math.round(burned);
+
+            const circumference = 2 * Math.PI * 50;
+            const ring = document.getElementById('calorieRing');
+            ring.style.strokeDashoffset = circumference - (Math.min(100, percent) / 100) * circumference;
+            ring.setAttribute('stroke', remaining < 0 ? '#e11d48' : '#10b981');
+            document.getElementById('ringPercent').textContent = `${percent}%`;
+
+            document.getElementById('macroProtein').textContent = Math.round(protein);
+            document.getElementById('targetProtein').textContent = state.profile.protein;
+            document.getElementById('barProtein').style.width = `${Math.min(100, (protein / Math.max(1, state.profile.protein)) * 100)}%`;
+
+            document.getElementById('macroCarbs').textContent = Math.round(carbs);
+            document.getElementById('targetCarbs').textContent = state.profile.carbs;
+            document.getElementById('barCarbs').style.width = `${Math.min(100, (carbs / Math.max(1, state.profile.carbs)) * 100)}%`;
+
+            document.getElementById('macroFat').textContent = Math.round(fat);
+            document.getElementById('targetFat').textContent = state.profile.fat;
+            document.getElementById('barFat').style.width = `${Math.min(100, (fat / Math.max(1, state.profile.fat)) * 100)}%`;
+        }
+
+        function buildMealsHTML() {
+            const dayMeals = getDayMeals();
+            if (dayMeals.length === 0) {
+                return `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-200">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-50 text-slate-300 flex items-center justify-center mx-auto mb-2">
+                            <i data-lucide="utensils" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-500">لا توجد وجبات مسجلة في هذا اليوم</p>
+                        <p class="text-[11px] text-slate-400 mt-1">يمكنك إضافة وجبة جديدة أو نسخ وجبات الأمس</p>
+                    </div>
+                `;
+            }
+
+            const types = ['فطور', 'غداء', 'عشاء', 'سناك'];
+            const typeIcons = { 'فطور': 'coffee', 'غداء': 'utensils', 'عشاء': 'moon', 'سناك': 'cookie' };
+
+            let html = '';
+            types.forEach(type => {
+                const items = dayMeals.filter(m => m.type === type);
+                if (items.length === 0) return;
+                const totalCal = items.reduce((s, m) => s + (Number(m.calories) || 0), 0);
+
+                html += `
+                    <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="${typeIcons[type]}" class="w-4 h-4 text-brand-600"></i>
+                                <span class="text-xs font-extrabold text-slate-800">${type}</span>
+                            </div>
+                            <span class="text-xs font-bold text-brand-600">${Math.round(totalCal)} سعرة</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${items.map(item => `
+                                <div class="flex items-center justify-between gap-2 bg-slate-50/70 rounded-2xl px-3 py-2.5">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-bold text-slate-800 truncate">${item.name}</p>
+                                        <p class="text-[10px] font-semibold text-slate-400 mt-0.5">
+                                            <span class="text-emerald-600">ب ${item.protein}ج</span> •
+                                            <span class="text-amber-600">ك ${item.carbs}ج</span> •
+                                            <span class="text-rose-600">د ${item.fat}ج</span>
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span class="text-xs font-extrabold text-slate-700 ml-1">${Math.round(item.calories)}</span>
+                                        <button onclick="openEditMealModal('${item.id}')" class="text-slate-400 hover:text-brand-600 transition p-1" title="تعديل">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button onclick="deleteMeal('${item.id}')" class="text-slate-300 hover:text-rose-500 transition p-1" title="حذف">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            return html;
+        }
+
+        function renderMealsContainers() {
+            const html = buildMealsHTML();
+            document.getElementById('homeMealsContainer').innerHTML = html;
+            document.getElementById('mealsTabList').innerHTML = html;
+        }
+
+        function renderWorkouts() {
+            const list = document.getElementById('workoutsList');
+            const dayWorkouts = getDayWorkouts();
+            const totalBurned = dayWorkouts.reduce((s, w) => s + (Number(w.calories) || 0), 0);
+            document.getElementById('workoutTotalBurned').textContent = totalBurned;
+
+            if (dayWorkouts.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 font-medium">لا توجد تمارين مسجلة في هذا اليوم</p>`;
+                return;
+            }
+
+            list.innerHTML = dayWorkouts.map(w => `
+                <div class="flex items-center justify-between bg-orange-50/60 border border-orange-100 rounded-2xl px-3.5 py-2.5">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">${w.type}</p>
+                        <p class="text-[10px] font-semibold text-slate-500">${w.duration} دقيقة</p>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xs font-extrabold text-orange-600">${w.calories} سعرة</span>
+                        <button onclick="deleteWorkout('${w.id}')" class="text-slate-300 hover:text-rose-500 transition p-1">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ========================= بدء التشغيل =========================
+        loadLocalStore();
+        document.getElementById('headerDate').textContent = formatArabicFullDate(state.selectedDate);
+        renderQuickAdd();
+        renderAll();
+        initFirebase();
+    </script>
+</body>
+</html>
+```
